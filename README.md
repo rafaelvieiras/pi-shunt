@@ -125,6 +125,24 @@ Use it for tests, config stubs, type stubs and boilerplate that follow an existi
 - **The worker model must be available through Pi.** The extension uses `ctx.modelRegistry`, so the provider must be authenticated in Pi.
 - **Worker tokens are real tokens.** The savings are in the main model's context window and in the repeated cost of every later turn, not in a free worker.
 
+## Measure baseline and results
+
+`scripts/measure.ts` reads Pi session logs and reports token usage, tool calls, gate candidates, context carry and `bulk_read`/`code_write` events. It can also cross-check against the 9router SQLite database over ssh.
+
+```bash
+node scripts/measure.ts --days 14 \
+  --provider 9router --model ocg/deepseek-v4.1-flash
+
+# Server-side cross-check (optional):
+node scripts/measure.ts --days 14 \
+  --provider 9router --model ocg/deepseek-v4.1-flash \
+  --9router-ssh root@host --9router-db /path/to/data.sqlite \
+  --9router-provider opencode-go --9router-model deepseek-v4.1-flash \
+  --json report.json
+```
+
+Gate candidates are whole-file `read` calls and plain file-dump bash commands whose result has more than `--min-lines` lines (default 350). Context carry estimates `tokens × later turns in the session`. The savings estimate assumes a worker answer of about 13% of the corpus (measured in the smoke test).
+
 ## Development
 
 ```bash
